@@ -2,7 +2,10 @@
 import re
 import pandas as pd
 import datetime
+from zoneinfo import ZoneInfo
 from extract import get_task_texts, labor_text_to_table
+
+UK_TZ = ZoneInfo("Europe/London")
 
 # ----------------------
 # Helpers
@@ -27,6 +30,15 @@ def safe_timestamp_to_date(ts):
         return datetime.datetime.fromtimestamp(int(ts) / 1000).strftime('%Y-%m-%d')
     return None
 
+def safe_timestamp_to_datetime(ts):
+    """ClickUp ms-epoch -> ISO 8601 in UK time *with* its offset, e.g.
+    '2026-07-14T09:30:00+01:00'. The offset keeps it unambiguous for Supabase's
+    timestamptz column, while the Excel/CSV exports still read as UK local time
+    (a GitHub runner is UTC, so the host's local time can't be relied on)."""
+    if ts:
+        return datetime.datetime.fromtimestamp(int(ts) / 1000, tz=UK_TZ).isoformat(timespec="seconds")
+    return None
+
 # ----------------------
 # Projects Table
 # ----------------------
@@ -46,6 +58,8 @@ def build_projects_table(tasks):
             "project_status": task.get("status", {}).get("status"),
             "project_start_date": safe_timestamp_to_date(task.get("start_date")),
             "project_end_date": safe_timestamp_to_date(task.get("due_date")),
+            # ClickUp's date_updated: bumped on any edit, comment or status change to the task.
+            "last_activity_at": safe_timestamp_to_datetime(task.get("date_updated")),
             "project_value": get_custom_field_value(cf, "Total Price (excl. VAT%)"),
             "dardan_days_worked": get_custom_field_value(cf, "01 Dardan (days worked)"),
             "musa_days_worked": get_custom_field_value(cf, "02 Musa (days worked)"),
@@ -326,6 +340,7 @@ def split_clean_tables(cln_project_df, material_df, labor_df=None):
         "project_status",
         "project_start_date",
         "project_end_date",
+        "last_activity_at",
         "client_name",
         "client_email_address",
         "client_post_code"

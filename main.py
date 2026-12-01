@@ -85,6 +85,13 @@ def run_pipeline():
         )
         last_sync_ts = None
 
+    if last_sync_ts and "last_activity_at" not in prev_projects_df.columns:
+        # Older baselines predate this column, and an incremental run only refreshes
+        # changed tasks - so every untouched project would stay blank indefinitely.
+        # One full fetch backfills them all; later runs are incremental again.
+        logger.info("Previous raw data has no last_activity_at column; doing a full fetch to backfill it")
+        last_sync_ts = None
+
     if last_sync_ts:
         readable_ts = datetime.datetime.fromtimestamp(last_sync_ts / 1000).strftime("%Y-%m-%d %H:%M:%S")
         logger.info("Incremental run: fetching tasks updated since %s", readable_ts)

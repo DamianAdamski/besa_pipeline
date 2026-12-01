@@ -42,7 +42,7 @@ This project is a Python-based tool that collects project data from **ClickUp** 
 | Table       | Description | Supabase table |
 |-------------|-------------|-----------------|
 | ClientDim   | Clean client information | `besa_clients` |
-| ProjectDim  | Project details linked to clients | `besa_projects` |
+| ProjectDim  | Project details linked to clients, incl. `last_activity_at` (ClickUp's `date_updated`: last edit, comment or status change, in UK time) | `besa_projects` |
 | ProjectFact | Project metrics including total cost | `besa_project_facts` |
 | ExpenseFact | Material and service costs | `besa_expenses` |
 | Services (raw) | ClickUp subtasks per project (name, price, description) | `besa_project_subtasks` |

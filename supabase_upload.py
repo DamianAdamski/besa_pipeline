@@ -65,6 +65,7 @@ def _upload_project_dim(client, project_dim):
             "project_status": _clean_value(row.get("project_status")),
             "project_start_date": _clean_date(_clean_value(row.get("project_start_date"))),
             "project_end_date": _clean_date(_clean_value(row.get("project_end_date"))),
+            "last_activity_at": _clean_value(row.get("last_activity_at")),
             "client_id": _clean_value(row.get("client_id")),
         }
         for _, row in project_dim.iterrows()
