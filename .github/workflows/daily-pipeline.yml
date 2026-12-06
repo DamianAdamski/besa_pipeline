@@ -2,12 +2,13 @@ name: Daily BESA Pipeline
 
 on:
   schedule:
-    - cron: "0 6,7,15,18,19,20,21 * * *"   # 06:00 UTC daily (GitHub may delay this slightly under load)
-  workflow_dispatch: {}    # lets you trigger a run manually from the Actions tab, for testing
+    - cron: "17 6,7,15,18,19,20,21 * * *"
+  workflow_dispatch: {}
 
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
