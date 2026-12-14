@@ -1,0 +1,35 @@
+name: ClickUp invoice reminders
+on:
+  schedule:
+    - cron: "0 7,8 * * *" # the script only posts in the run that is 8 am UK time
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = test the keys, dry-run = list reminders without posting, post = post now"
+        type: choice
+        options: [check, dry-run, post]
+        default: check
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clickup-reminders # the script lives here, not at the repo root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun add --no-save @supabase/supabase-js
+      - name: Run
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Damian's own ClickUp token, so reminders post as him. The pipeline's
+          # CLICKUP_TOKEN is a different account and is deliberately not used here.
+          CLICKUP_REMINDERS_TOKEN: ${{ secrets.CLICKUP_REMINDERS_TOKEN }}
+        run: |
+          case "${{ github.event.inputs.mode }}" in
+            check) bun scripts/clickup-reminders.ts --check ;;
+            dry-run) bun scripts/clickup-reminders.ts --dry-run ;;
+            post) bun scripts/clickup-reminders.ts --any-hour ;;
+            *) bun scripts/clickup-reminders.ts ;;
+          esac
