@@ -1,7 +1,7 @@
 // Run by .github/workflows/clickup-reminders.yml. Usage: bun scripts/clickup-reminders.ts [--check|--dry-run|--any-hour]
 import { createClient } from "@supabase/supabase-js";
 import {
-  BESA_CLIENTS_LIST_ID, MARKERS, PAID_FIELD, PAID_FIELD_TYPES, TAGS, isEightAmInLondon, isPaidField, londonDate,
+  BESA_CLIENTS_LIST_ID, MARKERS, PAID_FIELD, PAID_FIELD_TYPES, TAGS, isPaidField, isReminderTime, londonDate,
   nextReminderNumber, paidFieldText, reminderCandidates, reminderText,
   type ReminderInvoice, type ReminderProject, type ReminderRun,
 } from "../src/lib/clickupReminders";
@@ -69,8 +69,8 @@ if (args.has("--check")) {
 }
 
 const now = new Date();
-if (!args.has("--any-hour") && !args.has("--dry-run") && !isEightAmInLondon(now)) {
-  console.log("Not 8 am in the UK — skipping this run."); process.exit(0);
+if (!args.has("--any-hour") && !args.has("--dry-run") && !isReminderTime(now)) {
+  console.log("Outside 08:16–20:00 UK time — skipping this run."); process.exit(0);
 }
 const dryRun = args.has("--dry-run");
 const [projects, invoices, runs] = await Promise.all([

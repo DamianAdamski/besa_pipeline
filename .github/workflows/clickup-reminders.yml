@@ -1,7 +1,10 @@
 name: ClickUp invoice reminders
 on:
   schedule:
-    - cron: "16 7,8 * * *" # 07:16 and 08:16 UTC; the script only posts in the run that is 8:16 am UK time
+    # GitHub often starts scheduled runs hours late or drops them, so try hourly from 07:16 to
+    # 18:16 UTC. The first run from 08:16 UK time posts; later runs find today's comments and
+    # skip, and runs outside 08:16-20:00 UK time do nothing (isReminderTime in the script).
+    - cron: "16 7-18 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -9,6 +12,11 @@ on:
         type: choice
         options: [check, dry-run, post]
         default: check
+# One run at a time: late runs can arrive together, and two running at once could both see
+# "no reminder yet" on a task and post it twice.
+concurrency:
+  group: clickup-reminders
+  cancel-in-progress: false
 jobs:
   remind:
     runs-on: ubuntu-latest

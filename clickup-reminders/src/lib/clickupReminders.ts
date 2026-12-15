@@ -102,7 +102,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export function nextReminderNumber(previousCommentTimes: number[], now: number): number | null {
   if (!previousCommentTimes.length) return 1;
   const last = Math.max(...previousCommentTimes);
-  // Half a day of slack so the 8 am run a week later is never skipped by a few minutes.
+  // Half a day of slack, so a reminder posted as late as 19:59 still lets next week's first run (from 08:16) post.
   return now - last >= 6.5 * DAY ? previousCommentTimes.length + 1 : null;
 }
 
@@ -118,9 +118,15 @@ export function reminderText(c: ReminderCandidate, n: number): string {
   return `${label}: ${many ? "invoices" : "invoice"} ${codes} for ${c.projectName} ${many ? "are" : "is"} past the due date and not marked paid. Please check whether payment arrived; if not, email the client a reminder. If ${many ? "they have" : "it has"} been paid, move the task to Paid Invoice or add ${codes} to the '${PAID_FIELD}' field. ${MARKERS[c.kind]}`;
 }
 
-/** 8 am UK time, through clock changes; the job is scheduled at both 07:00 and 08:00 UTC. */
-export function isEightAmInLondon(now: Date): boolean {
-  const hour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hourCycle: "h23" }).format(now);
-  return hour === "08";
+/** Whether a scheduled run may post: 08:16 to 20:00 UK time, through clock changes. GitHub often
+ *  starts scheduled runs hours late or drops them, so the workflow tries hourly and the first run
+ *  in this window posts; later runs find today's comment and skip (nextReminderNumber). Ending at
+ *  20:00 means nobody is tagged at night, and keeps a week between reminders from falling under
+ *  nextReminderNumber's 6.5-day threshold (latest 19:59 to earliest 08:16 is still 6.5 days + 17 min). */
+export function isReminderTime(now: Date): boolean {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(now).split(":").map(Number);
+  const minutes = h * 60 + m;
+  return minutes >= 8 * 60 + 16 && minutes < 20 * 60;
 }
 export const londonDate = (now: Date) => now.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
